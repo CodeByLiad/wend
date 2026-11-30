@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Make room for your day.</string>
+    <string name="setup_body">Start with your usual times. Wend will make a starter plan you can change. Everything stays on this phone.</string>
+    <string name="wake_label">When did you wake up?</string>
+    <string name="bed_label">When will you go to bed?</string>
+    <string name="time_hint">HH:MM, 24-hour time</string>
+    <string name="bed_next_day">Bedtime is after midnight</string>
+    <string name="workday_label">Today is a workday</string>
+    <string name="style_title">How should Wend encourage you?</string>
+    <string name="style_gentle">Gentle</string>
+    <string name="style_balanced">Balanced</string>
+    <string name="style_direct">Direct</string>
+    <string name="style_body">You can change this later. Skipping an activity is always OK.</string>
+    <string name="setup_build">Build my day</string>
+    <string name="setup_defaults">Use defaults</string>
+    <string name="setup_saving">Saving your day</string>
+    <string name="setup_time_error">Enter valid times. Bedtime must follow wake-up and use five-minute steps.</string>
+    <string name="setup_error">Your day could not be saved. Check the times and try again. Existing data has been kept.</string>
+    <string name="setup_review_title">Some activities need more room</string>
+    <string name="setup_review_body">This starter plan has activities that could not fit. You can keep the draft and adjust them, or change your times.</string>
+    <string name="setup_keep_draft">Keep this draft</string>
+    <string name="setup_change_times">Change my times</string>
+    <string name="starter_workday">Workday</string>
+    <string name="starter_weekend">Weekend</string>
+    <string name="starter_morning">Morning routine</string>
+    <string name="starter_focus">Main focus</string>
+    <string name="starter_personal">Personal time</string>
+    <string name="starter_meal">Take a meal break</string>
+    <string name="starter_move">Move a little</string>
+    <string name="starter_wind">Wind down</string>
+    <string name="category_care">Care</string>
+    <string name="category_focus">Focus</string>
+    <string name="category_rest">Rest</string>
+    <string name="setup_unplaced">Could not fit: %1$s</string>
+</resources>
