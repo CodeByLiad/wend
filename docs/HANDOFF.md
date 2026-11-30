@@ -1,14 +1,16 @@
 # Wend handoff
 
-Updated: 2026-11-18 by Codex, after saved routines and encrypted schema migration tests. This is shared working context for Claude Code and
+Updated: 2026-11-30 by Codex, after saved first-day setup and Today integration. This is shared working context for Claude Code and
 Codex. Read `AGENTS.md` fully first. The engine spec decides engine behaviour;
 the PRD plus the owner implementation directive decide scope. Verify this snapshot against Git before acting.
 
 ## Repository and branch
 
 - Public repository: https://github.com/CodeByLiad/wend
-- Current working branch: `codex/routines`, stacked on
-  `codex/engine-edit`, for routine templates and day generation.
+- Current working branch: `codex/real-today`, stacked on
+  `codex/routines`, for first-day setup and saved Today.
+- PR #9: https://github.com/CodeByLiad/wend/pull/9 - `codex/routines`
+  into `codex/engine-edit`.
 - PR #8: https://github.com/CodeByLiad/wend/pull/8 - `codex/engine-edit`
   into `codex/production-data`.
 - PR #7: https://github.com/CodeByLiad/wend/pull/7 - `codex/production-data`
@@ -37,7 +39,7 @@ the PRD plus the owner implementation directive decide scope. Verify this snapsh
 At home, clone the working branch before starting Claude Code:
 
 ```sh
-git clone --branch codex/routines https://github.com/CodeByLiad/wend.git
+git clone --branch codex/real-today https://github.com/CodeByLiad/wend.git
 cd wend
 ```
 
@@ -67,12 +69,39 @@ and this file; `AGENTS.md` also tells Codex to read this handoff.
   No real-model qualification or people-study result is claimed.
 - Gradle wrapper/catalog, Spotless/ktlint, Kotest, GPLv3, trademark notice,
   contribution files and GitHub Actions are set up. CI publishes a prototype
-  benchmark, FOSS prototype and companion probe APK artifacts. The app shell, Today screen and
-  design system are synthetic in-memory prototypes. Production encrypted
-  storage now exists in :core:data but is not yet connected to the app.
-  There is no production companion.
+  benchmark, FOSS development and companion probe APK artifacts. The app now
+  connects Hilt, encrypted production storage, first-day setup, saved routines
+  and Today with the real clock. The in-memory controller remains a test fixture.
+  There is no production companion or full routine/activity editor yet.
 
-## Verified state
+## Latest verified checkpoint (2026-11-30)
+
+- Implementation commits: `2806cea` atomic setup/overnight rollover, `527fdab`
+  first-day onboarding, `ac3e5ef` saved Today/real clock, `ffcfb1f` approval and
+  boundary regressions. Documentation follows in the same branch.
+- Exact final command (Windows, Android SDK configured):
+  `./gradlew spotlessApply build test :core:engine:test lint spotlessCheck :core:data:assembleDebugAndroidTest --no-daemon`
+  passed. Local log: ignored `.gradle/real-today-final-checks.log`.
+- 174 distinct JVM tests passed: engine 90, data 12, evaluation 23, benchmark 8,
+  companion 5, Today 32 and planner 4. All 30 original engine examples remain
+  unchanged; six generated-day guarantee properties include edit commands.
+- All 22 actual data instrumentation tests passed on the isolated API 36
+  emulator using Room, SQLCipher and Keystore: migration 1, encrypted data 13,
+  routines 8. CI compilation of these tests is not execution.
+- Emulator manual checks: initial plan, Done/restart/persistent Undo, running
+  late/review/Keep current plan, reviewed Rebuild/Apply, legal fixed planned and
+  missed action menus. Light/dark, 200% text and landscape captures inspected.
+- Bounded native UI review: three findings (default single-target approval,
+  landscape progress visibility, invalid fixed actions) were fixed in one batch;
+  verdict pass scored all resolved and disposition ship for this extension.
+  Surface documentation was updated; global design files were preserved.
+- Parent CI verified green: engine-edit 44290424026 / 44290371507; routines
+  44294876474 / 44294636928. Inspect live CI for the new branch after push.
+- No phone was used. No model/device tier, TalkBack, phone performance, release
+  size, reminder reliability or full Phase 1 completion is claimed. The universal
+  debug app is about 42.4 MB; production download size remains to be addressed.
+
+## Earlier verified state (historical)
 
 - `build test :core:engine:test lint spotlessCheck` and the companion
   instrumentation APK compilation passed locally for the implementation in
@@ -492,14 +521,48 @@ tests passed on the isolated API 36 emulator: previous eleven plus six routine
 integration tests and one encrypted migration test. No phone was used.
 
 Both CI runs for production-data were green: 44286650487 and 44288543616.
-Engine-edit PR run 44290424026 was green; push run 44290371507 was still running
-at the last check. Check live GitHub state rather than assuming completion.
+Both engine-edit CI runs 44290424026 and 44290371507 were later verified green.
+Both routine CI runs 44294876474 and 44294636928 were verified green on November 30.
 
 The app is still the sample prototype at this checkpoint. Next: connect real
 onboarding, routine/activity editing, stored Today/real clock and settings. The
 morning background job and production editor have not been implemented yet.
 See docs/routines-implementation.md for exact API and choices. The isolated
 emulator and temporary data-test package remain available for the next work.
+
+## Saved first day and Today (2026-11-30)
+
+The app shell now uses Hilt, settings-driven theme, atomic encrypted onboarding
+and PersistentTodayViewModel. Starter workday/weekend routines use fresh UUIDs;
+setup accepts wake/bedtime/overnight, workday and accountability style. Explicit
+review is required for an infeasible starter draft. Unreadable storage offers
+Retry without deleting or replacing data.
+
+Today observes stored days, routines and settings and refreshes presentation from
+the local clock. Missing dates use a unique matching routine or ask the user to
+choose. Existing dates are never regenerated silently. Every planned-time change
+uses repository engine previews, revision checks and transactional recomputation.
+Default approval includes single-target and day-bound-only rebuilds. Explicit
+Skip/Make fixed and validated status-only Start/Done are direct. Infeasible
+attempts always require review; reviewed requests retain their original inputs.
+
+An application-level overnight choice protects approved extensions: the previous
+date stays active until max(bedtime, last planned/in-progress end). Dormant and
+done intervals do not prolong it. Rollover logs status-only snapshots; it never
+changes planned fields. Tests cover exact boundaries and atomic setup rollback.
+See docs/production-today.md for APIs, limits and reproducible manual steps.
+
+Next concrete task: routine/activity CRUD with recurrence and dependencies, normal
+Add/Edit controls and explicit apply-to-routine; then settings, habits, trackers,
+reminders and subsequent Phase 1 features in dependency order. Permission/battery
+onboarding and scheduled background generation are not implemented yet. The
+production app has no model download/companion feature or release qualification.
+
+The isolated emulator remains running for continued software work with synthetic
+app data and the data-test APK. Restore font scale 1, light/system night state,
+portrait rotation and its original stay-on value 1 before session cleanup. Remove
+temporary emulator apps and stop only this emulator when handing back. No phone
+was touched; the November 15 phone benchmark cleanup remains unverified.
 
 ## Session handback
 
@@ -512,7 +575,7 @@ For current evaluation follow-up, use `feat/eval`. If work moves to another task
 branch, record its exact name and PR in the handback so the returning agent can
 check out the right context. If the expected tracking branch has not changed,
 inspect recent remote handoff commits and PRs before assuming no work occurred.
-For the latest complete stack, use `codex/routines` until
+For the latest complete stack, use `codex/real-today` until
 the stacked PRs are merged or the owner names a different branch.
 
 2026-11-12 — Codex: built the frozen evaluation harness and device automation;
