@@ -135,4 +135,41 @@ class RoutineDataTest {
         assertEquals(saved, f.routines.get(saved.draft.id))
         assertEquals(null, f.routines.get(other.id))
     }
+
+    @Test fun onboardingCommitsRoutinesDayAndPreferencesTogetherAndIsIdempotent() = fixture { f ->
+        val primary = draft()
+        val secondary = primary.copy(id = UUID.randomUUID().toString(), name = "Other", activities = primary.activities.map { it.copy(block = it.block.copy(id = UUID.randomUUID().toString(), after = null)) })
+        val settings = SettingsRepository(f.db, Clock.systemUTC())
+        settings.update { it.copy(theme = ThemeMode.DARK) }
+        val setup = OnboardingRepository(f.db, f.routines, settings)
+        val prepared = setup.prepare(listOf(primary, secondary), primary.id, date, Minute(423), Minute(1470), Minute(423), Accountability.DIRECT) as OnboardingPreparation.Ready
+        assertEquals(null, f.schedules.get(date))
+        assertTrue(f.routines.observe().first().isEmpty())
+        val result = setup.finish(prepared.plan) as OnboardingResult.Applied
+        assertEquals(OnboardingResult.AlreadyComplete, setup.finish(prepared.plan))
+        f.reopen()
+        assertEquals(result.stored, f.schedules.get(date))
+        assertEquals(2, f.routines.observe().first().size)
+        val restored = SettingsRepository(f.db, Clock.systemUTC()).get()
+        assertTrue(restored.onboardingComplete)
+        assertEquals(ThemeMode.DARK, restored.theme)
+        assertEquals(Accountability.DIRECT, restored.accountability)
+        assertEquals(423, restored.wake)
+        assertEquals(1470, restored.bedtime)
+        assertEquals(1, f.schedules.history(date).size)
+    }
+
+    @Test fun lateSetupFailureRollsBackEarlierRoutineInsertsAndKeepsExistingData() = fixture { f ->
+        val primary = draft()
+        val secondary = primary.copy(id = UUID.randomUUID().toString(), name = "Existing", activities = primary.activities.map { it.copy(block = it.block.copy(id = UUID.randomUUID().toString(), after = null)) })
+        val saved = (f.routines.save(secondary) as RoutineSaveResult.Saved).routine
+        val settings = SettingsRepository(f.db, Clock.systemUTC())
+        val setup = OnboardingRepository(f.db, f.routines, settings)
+        val prepared = setup.prepare(listOf(primary, secondary), primary.id, date, Minute(420), Minute(1380), Minute(420)) as OnboardingPreparation.Ready
+        assertEquals(OnboardingResult.Stale, setup.finish(prepared.plan))
+        assertEquals(null, f.routines.get(primary.id))
+        assertEquals(saved, f.routines.get(secondary.id))
+        assertEquals(null, f.schedules.get(date))
+        assertFalse(settings.get().onboardingComplete)
+    }
 }

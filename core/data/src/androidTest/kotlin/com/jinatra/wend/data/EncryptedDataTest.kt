@@ -13,6 +13,7 @@ import com.jinatra.wend.engine.Minute
 import com.jinatra.wend.engine.Priority
 import com.jinatra.wend.engine.ProposalStatus
 import com.jinatra.wend.engine.Reason
+import com.jinatra.wend.engine.Settings
 import com.jinatra.wend.engine.Window
 import com.jinatra.wend.engine.WindowBound
 import kotlinx.coroutines.flow.first
@@ -243,5 +244,31 @@ class EncryptedDataTest {
         assertEquals(planned.day.copy(blocks = listOf(planned.day.blocks.single().copy(status = BlockStatus.MISSED))), rolled.stored.day)
         assertTrue(f.repo.rollover(date, date.plusDays(1)) is ScheduleResult.NoChange)
         assertEquals(3, f.repo.history(date).size)
+    }
+
+    @Test fun overnightRolloverWaitsForBedtimeAndPreservesAllPlannedFields() = fixture { f ->
+        f.repo.create(date, Minute(420), Minute(1470))
+        val before = f.add(firstId)
+        f.repo.rolloverExpired(date.plusDays(1), 29)
+        assertEquals(before, f.repo.get(date))
+        f.repo.rolloverExpired(date.plusDays(1), 30)
+        val after = requireNotNull(f.repo.get(date))
+        assertEquals(before.day.blocks.single().copy(status = BlockStatus.MISSED), after.day.blocks.single())
+        val history = f.repo.history(date)
+        f.repo.rolloverExpired(date.plusDays(1), 31)
+        assertEquals(history, f.repo.history(date))
+    }
+
+    @Test fun approvedPastBedtimeActivityKeepsItsDayOpenUntilItEnds() = fixture { f ->
+        f.repo.create(date, Minute(420), Minute(1470))
+        val block = Block(firstId, title, Kind.FLEXIBLE, Minute(1470), Minute(1500), 30, 15, Priority.NORMAL)
+        val request = requireNotNull(f.repo.preview(date, Command.AddBlock(block, Minute(1470)), Minute(1460), Settings(allowPastBedtime = true)))
+        val before = (f.repo.apply(request) as ScheduleResult.Applied).stored
+        assertEquals(1500, before.activeUntil)
+        f.reopen()
+        f.repo.rolloverExpired(date.plusDays(1), 59)
+        assertEquals(before, f.repo.get(date))
+        f.repo.rolloverExpired(date.plusDays(1), 60)
+        assertEquals(block.copy(status = BlockStatus.MISSED), f.repo.get(date)!!.day.blocks.single())
     }
 }
