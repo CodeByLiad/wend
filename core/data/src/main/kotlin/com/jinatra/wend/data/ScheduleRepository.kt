@@ -82,6 +82,19 @@ class ScheduleRepository @Inject internal constructor(private val db: WendDataba
         save(current, after, action.name, ChangeSource.USER)
     }
 
+    /** Earlier dates roll over after bedtime and any approved active interval, including past-midnight extensions. */
+    suspend fun rolloverExpired(today: LocalDate, minuteOfDay: Int) = db.withTransaction {
+        require(minuteOfDay in 0..1439)
+        for (record in db.dao().days()) {
+            val date = LocalDate.parse(record.date)
+            if (date >= today) continue
+            val current = db.dao().day(record.date)?.stored() ?: continue
+            if (java.time.temporal.ChronoUnit.DAYS.between(date, today) * 1440 + minuteOfDay >= current.activeUntil) {
+                rollover(date, today)
+            }
+        }
+    }
+
     suspend fun rollover(date: LocalDate, today: LocalDate): ScheduleResult = db.withTransaction {
         require(date < today) { "Only an earlier day may roll over" }
         val current = db.dao().day(date.toString()) ?: return@withTransaction ScheduleResult.Missing

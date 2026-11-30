@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -112,6 +113,8 @@ fun TodayScreen(
 ) {
     val snackbar = remember { SnackbarHostState() }
     val time = rememberTimeFormat()
+    val configuration = LocalConfiguration.current
+    val wideAndShort = configuration.screenWidthDp >= 600 && configuration.screenHeightDp < 500
     MessageEffect(state.message, snackbar, actions)
 
     Scaffold(
@@ -140,8 +143,17 @@ fun TodayScreen(
             ),
         ) {
             item(key = "header") { Header(state, time, actions) }
-            item(key = "hero") { HeroBlock(state.model, time) }
-            item(key = "stats") { Stats(state.model) }
+            if (wideAndShort) {
+                item(key = "overview") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xl), verticalAlignment = Alignment.Top) {
+                        HeroBlock(state.model, time, Modifier.weight(1.5f))
+                        Stats(state.model, Modifier.weight(1f).padding(top = Space.md))
+                    }
+                }
+            } else {
+                item(key = "hero") { HeroBlock(state.model, time) }
+                item(key = "stats") { Stats(state.model) }
+            }
             timeline(state.model, time, actions)
             offPlan(state.model.offPlan, time, actions)
         }
@@ -183,7 +195,7 @@ private fun Header(state: TodayUiState, time: TimeFormat, actions: TodayActions)
 
 /** The signature: one enormous crimson numeral for the time that matters now. */
 @Composable
-private fun HeroBlock(model: TodayModel, time: TimeFormat) {
+private fun HeroBlock(model: TodayModel, time: TimeFormat, modifier: Modifier = Modifier) {
     val hero = model.hero
     val (numeral, label, title, a11y) = when (hero) {
         is Hero.Current -> HeroText(hero.minutesLeft.toString(), stringResource(R.string.hero_left_of), hero.block.title, stringResource(R.string.hero_a11y_left, hero.minutesLeft, hero.block.title))
@@ -192,7 +204,7 @@ private fun HeroBlock(model: TodayModel, time: TimeFormat) {
         is Hero.DayDone -> HeroText(hero.doneCount.toString(), stringResource(R.string.hero_done_count), stringResource(R.string.hero_done_body), null)
     }
     Column(
-        Modifier
+        modifier
             .padding(top = Space.md, bottom = Space.xl)
             .semantics(mergeDescendants = true) { if (a11y != null) contentDescription = a11y },
     ) {
@@ -230,8 +242,8 @@ private fun HeroBlock(model: TodayModel, time: TimeFormat) {
 private data class HeroText(val numeral: String, val label: String, val title: String, val a11y: String?)
 
 @Composable
-private fun Stats(model: TodayModel) {
-    Column {
+private fun Stats(model: TodayModel, modifier: Modifier = Modifier) {
+    Column(modifier) {
         Hairline()
         StatRow(
             Modifier
@@ -413,7 +425,11 @@ private fun LazyListScope.offPlan(blocks: List<Block>, time: TimeFormat, actions
                 Text(block.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
                 Text(stringResource(block.offPlanLabel), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            QuietButton(stringResource(R.string.action_put_back), { actions.retry(block.id) })
+            if (block.kind != Kind.FIXED && block.status in setOf(BlockStatus.MISSED, BlockStatus.DROPPED, BlockStatus.UNPLACED)) {
+                QuietButton(stringResource(R.string.action_put_back), { actions.retry(block.id) })
+            } else {
+                QuietButton(stringResource(R.string.action_options), { actions.openActions(block.id) })
+            }
         }
     }
 }
@@ -473,6 +489,8 @@ private fun messageText(outcome: Outcome): String? = when (outcome) {
     }
 
     Outcome.NothingToChange -> stringResource(R.string.msg_nothing)
+
+    Outcome.PlanChanged -> stringResource(R.string.saved_day_changed)
 
     Outcome.NoTimeLeft -> stringResource(R.string.msg_no_time)
 

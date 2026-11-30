@@ -11,9 +11,12 @@ Production data foundation is implemented and emulator-tested: Room/SQLCipher,
 Keystore-wrapped key, transactional updates, stale-change protection, exact
 persistent ChangeLog/undo and settings. Saved routine templates, recurrence,
 engine-based dated generation and encrypted schema upgrades are also tested.
-The app still uses the sample day.
-Next: real onboarding/routines/Today data. Preserve the existing engine,
-examples, PR stack and editorial Today system.
+First-day setup now saves starter routines, settings and the initial day in one
+encrypted transaction. The app uses Hilt, saved Today data and the real local
+clock, with reviewed engine changes and persistent undo.
+Next: the full routine/activity editor and explicit day editing controls. Preserve
+the engine examples, PR stack and editorial Today system. Permission/battery
+flows and the rest of Phase 1 remain unfinished.
 
 Start/Done stay validated, logged status-only operations. They never edit planned
 times or other block scheduling fields. The owner delegated this choice on

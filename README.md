@@ -1,22 +1,23 @@
 # Wend by Jinatra
 
-[![Engine checks](https://github.com/CodeByLiad/wend/actions/workflows/engine.yml/badge.svg)](https://github.com/CodeByLiad/wend/actions/workflows/engine.yml)
+[![Build checks](https://github.com/CodeByLiad/wend/actions/workflows/engine.yml/badge.svg)](https://github.com/CodeByLiad/wend/actions/workflows/engine.yml)
 [![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
 Wend is a free, open-source Android day planner that plans and tracks your day
 and rebuilds the plan when life gets in the way. The product is designed to keep
 personal data on your phone, with optional on-device AI planned for later work.
 
-**Current status: Phase 0 — engine, benchmark and evaluation prototypes.** The scheduling
-engine is a pure Kotlin/JVM module. A separate Android benchmark app compares local
-LiteRT-LM and llama.cpp inference. The production planner app, database, reminders,
-AI planner and production companion are not implemented yet.
+**Current status: production planner development, not a qualified release.** The
+pure Kotlin/JVM scheduling engine is implemented and tested. The Android app now
+saves starter routines and its first day in encrypted local storage, shows Today
+using the real clock, and persists schedule history and exact undo across restarts.
+The existing editorial visual system is described in [`DESIGN.md`](DESIGN.md).
 
-A design prototype of the Today screen, requested by the owner ahead of Phase 1,
-runs the real engine on an in-memory, synthetic sample day: the current activity's
-time left, day progress, a timeline with free gaps, "I'm running late", and rebuild
-proposals that explain each change and can be undone. It stores nothing and makes
-no network calls. Its visual system is described in [`DESIGN.md`](DESIGN.md).
+Routine/activity editing, reminders, tracking, model management and later features
+are still being implemented in phase order. Phone/model qualification and release
+gates remain open. The owner cancelled the Phase 0 two-week people study; it is
+waived, not reported as a successful study. See [implementation status](docs/IMPLEMENTATION.md)
+and the [current handoff](docs/HANDOFF.md) for the active branch and verified scope.
 
 A planner evaluation harness contains 150 frozen English requests, strict command
 validation, first-pass and corrected scoring, and an opt-in on-device runner.
@@ -24,12 +25,12 @@ Model-selection and RAM-tier conclusions remain pending.
 
 A separate Phase 0 companion probe provides local chat and manually saved facts,
 persisted in a Keystore-encrypted private file. It is a research tool, not a
-qualified model or the Phase 2 companion. See [the probe and people-test protocol](docs/companion-probe.md).
+qualified model or the Phase 2 companion. See [the probe and cancelled study protocol](docs/companion-probe.md).
 
 ## What the engine does
 
 - Places fixed, flexible and optional activities using priorities, windows and dependencies.
-- Handles late wake-ups, overruns, moves, skips, additions and bedtime changes.
+- Handles late wake-ups, overruns, moves, skips, additions, explicit activity edits and bedtime changes.
 - Keeps missed, dropped and unplaced activities dormant until explicitly retried.
 - Returns proposals with typed changes, explanations, conflicts and validation errors.
 - Carries the exact previous day in every proposal so the caller can undo changes.
@@ -43,7 +44,9 @@ caller, and proposals are applied by the caller.
 
 Install **JDK 21** and the Android SDK (platform 37.0, NDK 28.2.13676358 and CMake
 3.22.1), set `ANDROID_HOME`, and clone the repository. The checked-in Gradle wrapper downloads
-the build tools; a separate Gradle installation is not needed.
+the build tools; a separate Gradle installation is not needed. Development currently
+lives on stacked branches; use the branch named in `docs/HANDOFF.md` for the app
+snapshot.
 
 ```sh
 git clone https://github.com/CodeByLiad/wend.git
@@ -72,8 +75,9 @@ regressions. HTML test results are generated at
 | [`core/data`](core/data) | Production Room/SQLCipher storage, settings and transactional ChangeLog/undo |
 | [`core/ai`](core/ai) | Local model import, LiteRT-LM and pinned llama.cpp adapters |
 | [`core/designsystem`](core/designsystem) | Compose theme, bundled Source Serif 4 and shared components |
-| [`feature/today`](feature/today) | Today screen prototype and its engine-driven state |
-| [`app`](app) | Prototype app shell (`foss` and `gms` flavours) |
+| [`feature/today`](feature/today) | Saved Today, engine proposals and undo; synthetic preview fixtures |
+| [`feature/planner`](feature/planner) | First-day setup and starter-routine creation |
+| [`app`](app) | Android app shell with encrypted storage (`foss` and `gms` flavours) |
 | [`tools/benchmark`](tools/benchmark) | Bare Android model benchmark app |
 | [`tools/companion`](tools/companion) | Disposable chat probe with encrypted local history and explicit saved facts |
 | [`tools/eval`](tools/eval) | Frozen 150-request corpus, command decoder and evaluation scorer |
@@ -97,7 +101,7 @@ rules and the engine spec first. Please keep changes within the current phase;
 report contradictions in the spec before changing expected example results.
 
 Use [GitHub issues](https://github.com/CodeByLiad/wend/issues) for reproducible bugs
-and focused proposals. Successful GitHub Actions runs publish `wend-benchmark-debug`, `wend-app-foss-debug` and `wend-companion-probe-debug` artifacts. These are internal prototypes. See the
+and focused proposals. Successful GitHub Actions runs publish `wend-benchmark-debug`, `wend-app-foss-debug` and `wend-companion-probe-debug` artifacts. These are development artifacts, not production releases. See the
 [handoff](docs/HANDOFF.md) for the active branch and stacked PRs.
 
 ## License and trademarks

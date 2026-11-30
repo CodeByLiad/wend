@@ -8,7 +8,10 @@ import com.jinatra.wend.engine.Minute
 import com.jinatra.wend.engine.Proposal
 import com.jinatra.wend.engine.Settings
 
-data class StoredDay(val id: String, val revision: Long, val day: Day, val createdAt: Long, val updatedAt: Long)
+data class StoredDay(val id: String, val revision: Long, val day: Day, val createdAt: Long, val updatedAt: Long) {
+    /** Keep an approved overnight activity visible until its planned end. Dormant display intervals do not extend a day. */
+    val activeUntil: Int get() = maxOf(day.bedtime.value, day.blocks.filter { it.status == BlockStatus.PLANNED || it.status == BlockStatus.IN_PROGRESS }.maxOfOrNull { it.end.value } ?: day.bedtime.value)
+}
 enum class ChangeSource { USER, ENGINE, AI, REMINDER, SYSTEM }
 enum class StatusAction { START, DONE }
 
