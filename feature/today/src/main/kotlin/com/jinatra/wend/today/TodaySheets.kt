@@ -89,6 +89,7 @@ fun TodayRoute(viewModel: TodayViewModel, modifier: Modifier = Modifier) {
                 onRanOver = { viewModel.ranOver(block.id, it) },
                 onSkip = { viewModel.skip(block.id) },
                 onFixed = { viewModel.makeFixed(block.id) },
+                canStart = state.model.allBlocks().none { it.status == BlockStatus.IN_PROGRESS },
             )
         }
 
@@ -104,7 +105,7 @@ fun TodayRoute(viewModel: TodayViewModel, modifier: Modifier = Modifier) {
     }
 }
 
-private fun TodayModel.findBlock(id: String) = sections.asSequence().flatMap { it.items }.filterIsInstance<TimelineItem.Row>().map { it.block }.firstOrNull { it.id == id }
+private fun TodayModel.findBlock(id: String) = allBlocks().firstOrNull { it.id == id }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,22 +173,27 @@ fun BlockActionsSheet(
     onRanOver: (Int) -> Unit,
     onSkip: () -> Unit,
     onFixed: () -> Unit,
+    canStart: Boolean = true,
 ) {
+    val options = blockActions(status, isFixed, canStart)
     WendSheet(onDismiss) {
         Text(title, style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(Space.md))
+        if (status == BlockStatus.PLANNED && !canStart) Text(stringResource(R.string.block_another_running), style = MaterialTheme.typography.bodyMedium)
+        if (options.isEmpty()) Text(stringResource(R.string.block_history_note), style = MaterialTheme.typography.bodyMedium)
         Hairline()
-        if (status == BlockStatus.PLANNED) SheetAction(stringResource(R.string.block_start), onStart)
-        SheetAction(stringResource(R.string.action_mark_done), onDone)
-        if (status == BlockStatus.IN_PROGRESS) {
-            SheetAction(stringResource(R.string.block_ran_over_15)) { onRanOver(15) }
-            SheetAction(stringResource(R.string.block_ran_over_30)) { onRanOver(30) }
-        } else {
-            SheetAction(stringResource(R.string.block_later_30)) { onLater(30) }
-            SheetAction(stringResource(R.string.block_later_60)) { onLater(60) }
-            if (!isFixed) SheetAction(stringResource(R.string.block_fixed), onFixed)
+        options.forEach { action ->
+            when (action) {
+                BlockAction.START -> SheetAction(stringResource(R.string.block_start), onStart)
+                BlockAction.DONE -> SheetAction(stringResource(R.string.action_mark_done), onDone)
+                BlockAction.LATER_30 -> SheetAction(stringResource(R.string.block_later_30)) { onLater(30) }
+                BlockAction.LATER_60 -> SheetAction(stringResource(R.string.block_later_60)) { onLater(60) }
+                BlockAction.OVERRUN_15 -> SheetAction(stringResource(R.string.block_ran_over_15)) { onRanOver(15) }
+                BlockAction.OVERRUN_30 -> SheetAction(stringResource(R.string.block_ran_over_30)) { onRanOver(30) }
+                BlockAction.MAKE_FIXED -> SheetAction(stringResource(R.string.block_fixed), onFixed)
+                BlockAction.SKIP -> SheetAction(stringResource(R.string.block_skip), onSkip)
+            }
         }
-        if (status == BlockStatus.PLANNED) SheetAction(stringResource(R.string.block_skip), onSkip)
     }
 }
 
@@ -225,6 +231,10 @@ fun ReviewSheet(
         Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(Space.lg))
         Hairline()
+        proposalDayLines(proposal).forEach { line ->
+            DayChangeLineRow(line, time)
+            Hairline()
+        }
         proposalLines(proposal).forEach { line ->
             ChangeLineRow(line, time)
             Hairline()
@@ -251,6 +261,25 @@ fun ReviewSheet(
             modifier = Modifier.align(Alignment.CenterHorizontally),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun DayChangeLineRow(line: DayChangeLine, time: TimeFormat) {
+    val title = stringResource(if (line.field == DayField.WAKE) R.string.review_wake else R.string.review_bedtime)
+    val before = time.format(line.before.value)
+    val after = time.format(line.after.value)
+    val description = stringResource(R.string.review_day_time_a11y, title, before, after)
+    Column(Modifier.padding(vertical = Space.lg).semantics(mergeDescendants = true) { contentDescription = description }) {
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant, textDecoration = TextDecoration.LineThrough)) { append(before) }
+                append("  ")
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append(after) }
+            },
+            style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = TABULAR),
         )
     }
 }

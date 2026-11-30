@@ -49,3 +49,10 @@ fun proposalLines(proposal: Proposal): List<ChangeLine> {
         )
     }
 }
+
+enum class DayField { WAKE, BEDTIME }
+data class DayChangeLine(val field: DayField, val before: com.jinatra.wend.engine.Minute, val after: com.jinatra.wend.engine.Minute)
+fun proposalDayLines(proposal: Proposal): List<DayChangeLine> = buildList {
+    if (proposal.previousDay.wake != proposal.day.wake) add(DayChangeLine(DayField.WAKE, proposal.previousDay.wake, proposal.day.wake))
+    if (proposal.previousDay.bedtime != proposal.day.bedtime) add(DayChangeLine(DayField.BEDTIME, proposal.previousDay.bedtime, proposal.day.bedtime))
+}

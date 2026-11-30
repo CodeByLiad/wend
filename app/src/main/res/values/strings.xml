@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Wend</string>
+    <string name="app_data_error">Your saved data could not be opened. It has been kept on this phone.</string>
+    <string name="app_retry">Try again</string>
+    <string name="app_opening">Opening Wend</string>
 </resources>

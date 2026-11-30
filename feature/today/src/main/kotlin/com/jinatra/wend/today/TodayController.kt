@@ -41,6 +41,8 @@ sealed interface Outcome {
 
     data class Rejected(val code: ErrorCode?) : Outcome
 
+    data object PlanChanged : Outcome
+
     data object NoTimeLeft : Outcome
 }
 

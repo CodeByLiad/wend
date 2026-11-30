@@ -125,4 +125,16 @@
     <string name="error_invalid_target">That can\'t be changed right now.</string>
     <string name="reason_user_edit">You edited this activity.</string>
     <string name="effect_edited">Edited</string>
+    <string name="saved_day_unavailable">Your saved day could not be opened. Existing data has been kept.</string>
+    <string name="saved_day_retry">Try again</string>
+    <string name="saved_day_loading">Opening your day</string>
+    <string name="saved_day_choose">Choose a routine for today</string>
+    <string name="saved_day_changed">Your plan changed while this was open. Review it and try again.</string>
+    <string name="saved_day_generation_issue">This routine could not be placed within today\'s times. Choose another routine or adjust the activities.</string>
+    <string name="action_options">Options</string>
+    <string name="block_another_running">Finish the activity in progress before starting another.</string>
+    <string name="block_history_note">This activity cannot be changed here. You can undo the last change.</string>
+    <string name="review_wake">Wake time</string>
+    <string name="review_bedtime">Bedtime</string>
+    <string name="review_day_time_a11y">%1$s changes from %2$s to %3$s.</string>
 </resources>

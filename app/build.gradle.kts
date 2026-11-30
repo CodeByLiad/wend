@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -28,6 +30,11 @@ android {
 }
 dependencies {
     implementation(project(":core:engine"))
+    implementation(project(":core:data"))
+    implementation(project(":feature:planner"))
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.lifecycle.runtime.compose)
     implementation(project(":core:designsystem"))
     implementation(project(":feature:today"))
     implementation(libs.activity.compose)
